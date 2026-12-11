@@ -17,14 +17,17 @@ load_dotenv(ROOT / ".env")
 DEFAULT_LLM_MODELS = {
     "openai": "gpt-4.1-mini",
     "huggingface": "meta-llama/Llama-3.3-70B-Instruct",
+    "gemini": "gemini-2.5-flash",
     "openai_compatible": "llama3.1",
 }
 DEFAULT_EMBEDDING_MODELS = {
     "huggingface": "BAAI/bge-small-en-v1.5",
     "openai": "text-embedding-3-small",
+    "gemini": "gemini-embedding-001",
     "none": "",
 }
 HF_ROUTER_URL = "https://router.huggingface.co/v1"
+GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
 
 def _env(name: str, default: str = "") -> str:
@@ -40,6 +43,8 @@ def _bool(name: str, default: bool) -> bool:
 def _default_llm_provider() -> str:
     if _env("OPENAI_API_KEY"):
         return "openai"
+    if _env("GEMINI_API_KEY") or _env("GOOGLE_API_KEY"):
+        return "gemini"
     if _env("HF_TOKEN") or _env("HUGGINGFACEHUB_API_TOKEN"):
         return "huggingface"
     return "none"

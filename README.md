@@ -2,7 +2,7 @@
 
 Ask questions about five official annual reports and get answers that cite the exact PDF page
 behind every claim. Built with **LangChain**, **Chroma**, **BM25 + vector hybrid retrieval**, and
-either **OpenAI** or **open-source Hugging Face models**, served as a **Streamlit** web app with an
+**OpenAI**, **Google Gemini** or **open-source Hugging Face models**, served as a **Streamlit** web app with an
 **evaluation log of hallucination rates**.
 
 | Document | Company | Period | Pages |
@@ -44,7 +44,7 @@ Design choices worth knowing:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env          # add OPENAI_API_KEY, or HF_TOKEN for open-source models
+cp .env.example .env          # add OPENAI_API_KEY, GEMINI_API_KEY, or HF_TOKEN for open-source models
 python -m rag.ingest          # chunks + vector index (a few minutes on CPU the first time)
 streamlit run app.py
 ```
@@ -56,6 +56,7 @@ The app also builds the index on first launch if you skip `rag.ingest`.
 | Setup | Settings | Notes |
 |---|---|---|
 | OpenAI | `OPENAI_API_KEY=...` | `gpt-4.1-mini` by default; add `EMBEDDING_PROVIDER=openai` to skip local embeddings |
+| Google Gemini | `GEMINI_API_KEY=...` | `gemini-2.5-flash` via Gemini's OpenAI-compatible API; add `EMBEDDING_PROVIDER=gemini` for `gemini-embedding-001` |
 | Open source | `HF_TOKEN=...` | LLM via Hugging Face Inference Providers (`meta-llama/Llama-3.3-70B-Instruct` default); embeddings with local `BAAI/bge-small-en-v1.5` |
 | Fully local | `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL=http://localhost:11434/v1` | Ollama / vLLM / LM Studio |
 | No embeddings | `RETRIEVAL_MODE=bm25` | Lightest deploy; slightly weaker on paraphrased questions |
@@ -113,10 +114,10 @@ full answer/hallucination runs are the first thing to do once a key is configure
 1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub and click **Create app**.
 2. Repository: this repo, branch `main`, main file `app.py`. Under **Advanced settings** pick Python 3.12.
 3. In **Secrets**, paste your key (see `.streamlit/secrets.toml.example`):
-   `OPENAI_API_KEY = "sk-..."` or `HF_TOKEN = "hf_..."`.
+   `OPENAI_API_KEY = "sk-..."`, `GEMINI_API_KEY = "..."` or `HF_TOKEN = "hf_..."`.
 4. Deploy. The first start installs CPU PyTorch and builds the index (a few minutes); later starts reuse it until the app restarts.
 
-Tip: with an OpenAI key, also add `EMBEDDING_PROVIDER = "openai"` to the secrets for a faster first start.
+Tip: with an OpenAI or Gemini key, also add `EMBEDDING_PROVIDER = "openai"` (or `"gemini"`) to the secrets for a faster first start.
 
 ### Hugging Face Spaces (Docker)
 

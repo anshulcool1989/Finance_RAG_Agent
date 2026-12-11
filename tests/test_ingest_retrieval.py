@@ -37,3 +37,16 @@ def test_bm25_finds_exact_page(chunks, settings):
     hits = r.retrieve("Apple effective tax rate 2026", doc_filter=["apple_10k_fy2026"], k=8)
     assert all(h.meta["doc_id"] == "apple_10k_fy2026" for h in hits)
     assert 31 in [h.meta["page"] for h in hits]
+
+
+def test_gemini_provider_selected_from_key(monkeypatch):
+    from rag.config import Settings
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    s = Settings()
+    assert s.llm_provider == "gemini" and s.llm_model.startswith("gemini")
+    from rag.providers import get_llm
+
+    llm = get_llm(s)
+    assert "generativelanguage.googleapis.com" in str(llm.openai_api_base)

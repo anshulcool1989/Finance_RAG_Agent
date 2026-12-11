@@ -106,7 +106,7 @@ st.caption(
 
 if settings.llm_provider == "none":
     st.error(
-        "No language model is configured. Add `OPENAI_API_KEY` or `HF_TOKEN` to `.env` "
+        "No language model is configured. Add `OPENAI_API_KEY`, `GEMINI_API_KEY` or `HF_TOKEN` to `.env` "
         "(or to the app's secrets when deployed) and restart. See the README."
     )
     st.stop()
