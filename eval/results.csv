@@ -1,0 +1,8 @@
+run_id,timestamp_utc,mode,llm_provider,llm_model,embedding_provider,embedding_model,retrieval_mode,top_k,fetch_k,reranker,auto_doc_filter,chunk_size,chunk_overlap,judge_model,n_questions,n_answerable,n_unanswerable,retrieval_hit_rate,retrieval_mrr
+20261211-064946-bm25-k6-nofilter,2026-12-11T06:49:46+00:00,retrieval_only,,,none,,bm25,6,24,none,False,1800,250,,47,39,8,0.8205,0.6338
+20261211-064948-bm25-k4,2026-12-11T06:49:48+00:00,retrieval_only,,,none,,bm25,4,24,none,True,1800,250,,47,39,8,0.7692,0.6538
+20261211-064949-bm25-k6,2026-12-11T06:49:49+00:00,retrieval_only,,,none,,bm25,6,24,none,True,1800,250,,47,39,8,0.8718,0.6744
+20261211-064951-bm25-k10,2026-12-11T06:49:51+00:00,retrieval_only,,,none,,bm25,10,24,none,True,1800,250,,47,39,8,0.9744,0.6866
+20261211-064957-bm25-c1000-k6,2026-12-11T06:49:57+00:00,retrieval_only,,,none,,bm25,6,24,none,True,1000,150,,47,39,8,0.8205,0.6624
+20261211-065003-bm25-c2600-k6,2026-12-11T06:50:03+00:00,retrieval_only,,,none,,bm25,6,24,none,True,2600,300,,47,39,8,0.8974,0.6902
+20261211-065009-bm25-k8,2026-12-11T06:50:09+00:00,retrieval_only,,,none,,bm25,8,24,none,True,1800,250,,47,39,8,0.8974,0.678
