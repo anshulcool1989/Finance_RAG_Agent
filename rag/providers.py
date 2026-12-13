@@ -97,7 +97,7 @@ def get_llm(settings: Settings, model: str | None = None, max_tokens: int = 700)
     if provider == "gemini":
         if not _gemini_key():
             raise MissingCredentials("LLM_PROVIDER=gemini needs GEMINI_API_KEY (from https://aistudio.google.com/apikey)")
-        # Gemini 2.5 models "think" by default and thinking tokens count against max_tokens,
+        # Gemini models "think" by default and thinking tokens count against max_tokens,
         # so leave generous room.
         kwargs["max_tokens"] = max(max_tokens * 4, 2048)
         return ChatOpenAI(base_url=settings.llm_base_url or GEMINI_OPENAI_URL, api_key=_gemini_key(), **kwargs)
