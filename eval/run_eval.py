@@ -155,7 +155,8 @@ def evaluate_question(pipeline, judge_chain, q: dict, retrieval_only: bool) -> d
     if "judge_error" in verdict:
         row["hallucinated"] = None
     elif q["answerable"]:
-        row["correct"] = {"yes": 1.0, "partial": 0.5}.get(verdict.get("correct"), 0.0)
+        # A refusal on an answerable question is never correct, whatever the judge says.
+        row["correct"] = 0.0 if abstained else {"yes": 1.0, "partial": 0.5}.get(verdict.get("correct"), 0.0)
         row["hallucinated"] = (not abstained) and not verdict.get("faithful", False)
     else:
         row["correct"] = 1.0 if abstained else 0.0
@@ -235,7 +236,7 @@ def append_csv(record: dict) -> None:
         csv.DictWriter(f, fieldnames=fields).writerow(record)
 
 
-def run(settings: Settings, retrieval_only: bool, tag: str, limit=None, ids=None, judge_model=None) -> dict:
+def run(settings: Settings, retrieval_only: bool, tag: str, limit=None, ids=None, judge_model=None, pace: float = 0, resume: str = "") -> dict:
     questions = load_questions(EVAL_DIR / "questions.jsonl", limit, ids)
     llm = None
     if retrieval_only:
@@ -250,21 +251,39 @@ def run(settings: Settings, retrieval_only: bool, tag: str, limit=None, ids=None
         judge_chain = JUDGE_PROMPT | get_llm(settings, model=judge_model or settings.judge_model or None, max_tokens=500)
 
     stamp = datetime.now(timezone.utc)
-    run_id = stamp.strftime("%Y%m%d-%H%M%S") + (f"-{tag}" if tag else "")
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    rows = []
-    with (RUNS_DIR / f"{run_id}.jsonl").open("w", encoding="utf-8") as f:
+    rows: list[dict] = []
+    if resume:
+        run_id = resume
+        path = RUNS_DIR / f"{run_id}.jsonl"
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        done = {r["id"] for r in rows}
+        questions = [q for q in questions if q["id"] not in done]
+        print(f"Resuming {run_id}: {len(done)} done, {len(questions)} to go", flush=True)
+    else:
+        run_id = stamp.strftime("%Y%m%d-%H%M%S") + (f"-{tag}" if tag else "")
+        path = RUNS_DIR / f"{run_id}.jsonl"
+    with path.open("a", encoding="utf-8") as f:
         for i, q in enumerate(questions, 1):
-            row = evaluate_question(pipeline, judge_chain, q, retrieval_only)
+            try:
+                row = evaluate_question(pipeline, judge_chain, q, retrieval_only)
+            except Exception as exc:  # noqa: BLE001 - e.g. a provider quota; keep what is done
+                print(f"\nStopped at {q['id']}: {type(exc).__name__}: {str(exc)[:300]}", flush=True)
+                print(f"{len(rows)} questions saved. Continue later with: python -m eval.run_eval --resume {run_id} "
+                      "(and the same model options)", flush=True)
+                raise SystemExit(2) from exc
             rows.append(row)
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.flush()
             flag = "" if retrieval_only else f" halluc={row.get('hallucinated')} correct={row.get('correct')}"
-            print(f"[{i}/{len(questions)}] {q['id']}: hit={row.get('retrieval_hit')}{flag}", flush=True)
+            print(f"[{len(rows)}] {q['id']}: hit={row.get('retrieval_hit')}{flag}", flush=True)
+            if pace and not retrieval_only and i < len(questions):
+                time.sleep(pace)  # stay under free-tier requests-per-minute limits
 
     summary = summarize(rows, retrieval_only)
     record = {
         "run_id": run_id,
-        "timestamp_utc": stamp.isoformat(timespec="seconds"),
+        "timestamp_utc": stamp.isoformat(timespec="seconds"),  # completion time for resumed runs
         "mode": "retrieval_only" if retrieval_only else "full",
         **settings.describe(),
         "judge_model": "" if retrieval_only else (judge_model or settings.judge_model or settings.llm_model),
@@ -284,6 +303,8 @@ def main() -> None:
     p.add_argument("--limit", type=int)
     p.add_argument("--ids", nargs="*")
     p.add_argument("--judge-model")
+    p.add_argument("--resume", default="", help="run_id of an interrupted run to continue")
+    p.add_argument("--pace", type=float, default=0, help="seconds to wait between questions (free-tier rate limits)")
     p.add_argument("--llm-provider")
     p.add_argument("--llm-model")
     p.add_argument("--embedding-provider")
@@ -309,7 +330,7 @@ def main() -> None:
         reranker=a.reranker,
         auto_doc_filter=False if a.no_auto_filter else None,
     )
-    run(settings, a.retrieval_only, a.tag, a.limit, a.ids, a.judge_model)
+    run(settings, a.retrieval_only, a.tag, a.limit, a.ids, a.judge_model, a.pace, a.resume)
 
 
 if __name__ == "__main__":

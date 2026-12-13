@@ -35,7 +35,7 @@ Design choices worth knowing:
 
 - **One chunk = one page.** Chunks are split within a page, so every citation is a single, exact PDF page.
 - **Hybrid retrieval.** Financial questions hinge on exact terms ("CASA", "float", "₹1,78,650 crore"); BM25 catches those, vectors catch paraphrases. Thousands separators are normalised, so Indian (1,78,650) and US (178,650) formats match.
-- **Company routing.** If the question names a company, retrieval is restricted to its report (and the sidebar lets users pick documents by hand). On the eval set this lifted BM25 hit rate from 82% to 87%.
+- **Company routing.** If the question names a company, retrieval is restricted to its report, and a question naming several companies gets an equal share of passages from each (the sidebar also lets users pick documents by hand). On the eval set this lifted BM25 hit rate from 82% to 87%.
 - **Guardrails.** Invalid citation tags are stripped; answers with no citation are flagged in the UI; "Not found in the provided documents." is the required refusal.
 - **Page numbers are PDF pages**, which is what the links open. Printed page numbers differ (Indian exchange filings start with a cover letter).
 
@@ -56,7 +56,7 @@ The app also builds the index on first launch if you skip `rag.ingest`.
 | Setup | Settings | Notes |
 |---|---|---|
 | OpenAI | `OPENAI_API_KEY=...` | `gpt-4.1-mini` by default; add `EMBEDDING_PROVIDER=openai` to skip local embeddings |
-| Google Gemini | `GEMINI_API_KEY=...` | `gemini-2.5-flash` via Gemini's OpenAI-compatible API; add `EMBEDDING_PROVIDER=gemini` for `gemini-embedding-001` |
+| Google Gemini | `GEMINI_API_KEY=...` | `gemini-3.5-flash` via Gemini's OpenAI-compatible API; add `EMBEDDING_PROVIDER=gemini` for `gemini-embedding-001` |
 | Open source | `HF_TOKEN=...` | LLM via Hugging Face Inference Providers (`meta-llama/Llama-3.3-70B-Instruct` default); embeddings with local `BAAI/bge-small-en-v1.5` |
 | Fully local | `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL=http://localhost:11434/v1` | Ollama / vLLM / LM Studio |
 | No embeddings | `RETRIEVAL_MODE=bm25` | Lightest deploy; slightly weaker on paraphrased questions |
@@ -94,18 +94,41 @@ Each run writes per-question rows to `eval/runs/<run_id>.jsonl` and appends one 
 
 ### Results so far
 
-Retrieval tuning with BM25 (no LLM or embedding model was reachable in the build environment, so
-full answer/hallucination runs are the first thing to do once a key is configured):
+**Full run** (`eval/results.csv`, run `20261213-151057-gemini35lite-bm25-k8`): answers by
+`gemini-3.5-flash-lite`, judged by `gemini-3.1-flash-lite`, BM25 retrieval, top-8, all 47 questions.
+
+| Metric | Value |
+|---|---|
+| **Hallucination rate** | **0%** (0 of 47: no unsupported claims, all 8 unanswerable questions refused) |
+| Accuracy (judge vs reference) | 94% overall, 92% on answerable questions |
+| Key figures present in the answer | 87% |
+| Citation page precision | 80% (cited pages that are gold pages; most others are pages that repeat the same figure) |
+| Correct refusals / false refusals | 100% / 5% (2 answerable questions refused) |
+| Answers with no citation | 3% (1 answer) |
+
+Misses worth knowing: Infosys free cash flow in US$ (the retrieved pages give it in ₹), one
+cross-company question (Apple vs Berkshire headcount) refused, and the Infosys CEO's name missed in a
+two-company question. A run with `gemini-3.5-flash` reached 19 of 47 questions (all correct, no
+hallucinations) before the free tier's 20 requests/day limit; continue it with
+`python -m eval.run_eval --resume 20261213-143956-gemini35-bm25-k8 --retrieval-mode bm25 --judge-model gemini-3.1-flash-lite`.
+
+Caveat: the judge is a small model; re-judging with a stronger one (`--judge-model`) gives a stricter estimate.
+
+**Retrieval tuning** with BM25 (no LLM needed):
 
 | Run | top-k | chunk | company routing | hit rate | MRR |
 |---|---|---|---|---|---|
 | bm25-k6-nofilter | 6 | 1800 | off | 0.82 | 0.63 |
 | bm25-k4 | 4 | 1800 | on | 0.77 | 0.65 |
 | bm25-k6 | 6 | 1800 | on | 0.87 | 0.67 |
-| **bm25-k8 (default)** | 8 | 1800 | on | 0.90 | 0.68 |
+| bm25-k8 | 8 | 1800 | on | 0.90 | 0.68 |
+| **bm25-k8-balanced (default)** | 8 | 1800 | on, per-company slots | 0.90 | 0.69 |
 | bm25-k10 | 10 | 1800 | on | 0.97 | 0.69 |
 | bm25-c1000-k6 | 6 | 1000 | on | 0.82 | 0.66 |
 | bm25-c2600-k6 | 6 | 2600 | on | 0.90 | 0.69 |
+
+Dense and hybrid runs need the embedding model (local bge-small, or Gemini/OpenAI embeddings); the
+Gemini free tier allows 30k embedding tokens a minute, so indexing the ~900k-token corpus takes about 30 minutes there.
 
 ## Deploy
 
@@ -146,5 +169,6 @@ tests/                      pytest suite (runs offline)
 
 - Questions are answered one at a time; follow-ups should restate the company and year.
 - Some Bank of Maharashtra pages are in Hindi with a legacy font, which extracts as unreadable text; the English pages carry the same figures.
+- Bank of Maharashtra prints ₹ with a font that extracts as `<` (Reliance: `H`/`I`), so answers may show `< 7,019 crore`.
 - Infographic pages (e.g. Infosys key trends) extract as jumbled text; the model can still cite them but numbers there are easier to misread.
 - By default the judge is the answering model; use `--judge-model` with a stronger model for a stricter hallucination estimate.

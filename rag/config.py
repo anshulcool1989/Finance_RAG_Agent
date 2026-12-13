@@ -17,7 +17,7 @@ load_dotenv(ROOT / ".env")
 DEFAULT_LLM_MODELS = {
     "openai": "gpt-4.1-mini",
     "huggingface": "meta-llama/Llama-3.3-70B-Instruct",
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.5-flash",
     "openai_compatible": "llama3.1",
 }
 DEFAULT_EMBEDDING_MODELS = {

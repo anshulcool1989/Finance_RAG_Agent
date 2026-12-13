@@ -60,8 +60,18 @@ class Retriever:
         return [self.by_id[h.metadata["chunk_id"]] for h in hits if h.metadata.get("chunk_id") in self.by_id]
 
     def retrieve(self, query: str, doc_filter: list[str] | None = None, k: int | None = None) -> list[Retrieved]:
+        """Top-k passages. With several documents in the filter, each gets its own share of the k
+        slots, so a comparison question sees evidence from every company it names."""
+        k = k or self.settings.top_k
+        if doc_filter and len(doc_filter) > 1:
+            per_doc = max(3, -(-k // len(doc_filter)))
+            lists = [self._retrieve_one(query, [d], per_doc) for d in doc_filter]
+            merged = [r for group in zip(*[lst + [None] * (per_doc - len(lst)) for lst in lists]) for r in group if r]
+            return merged
+        return self._retrieve_one(query, doc_filter, k)
+
+    def _retrieve_one(self, query: str, doc_filter: list[str] | None, k: int) -> list[Retrieved]:
         s = self.settings
-        k = k or s.top_k
         n = max(s.fetch_k, k)
         rankings = []
         if s.retrieval_mode in {"bm25", "hybrid"}:

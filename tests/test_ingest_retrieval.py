@@ -50,3 +50,10 @@ def test_gemini_provider_selected_from_key(monkeypatch):
 
     llm = get_llm(s)
     assert "generativelanguage.googleapis.com" in str(llm.openai_api_base)
+
+
+def test_multi_doc_filter_balances_documents(chunks, settings):
+    r = Retriever(settings, chunks)
+    hits = r.retrieve("number of employees", doc_filter=["apple_10k_fy2026", "berkshire_ar_2025"], k=8)
+    docs = [h.meta["doc_id"] for h in hits]
+    assert docs.count("apple_10k_fy2026") >= 3 and docs.count("berkshire_ar_2025") >= 3
