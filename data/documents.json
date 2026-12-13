@@ -1,0 +1,47 @@
+[
+  {
+    "id": "apple_10k_fy2026",
+    "file": "apple_10k_fy2026.pdf",
+    "company": "Apple Inc.",
+    "title": "Apple Form 10-K FY2026",
+    "period": "Fiscal year ended 26 Sep 2026",
+    "source_url": "https://s2.q4cdn.com/470004039/files/doc_earnings/2026/q4/filing/10K-Q4-2026-as-filed.pdf",
+    "aliases": ["apple", "aapl", "iphone", "mac", "ipad"]
+  },
+  {
+    "id": "berkshire_ar_2025",
+    "file": "berkshire_ar_2025.pdf",
+    "company": "Berkshire Hathaway",
+    "title": "Berkshire Hathaway Annual Report 2025",
+    "period": "Calendar year 2025",
+    "source_url": "https://www.berkshirehathaway.com/2025ar/2025ar.pdf",
+    "aliases": ["berkshire", "brk", "geico", "bnsf", "buffett", "abel"]
+  },
+  {
+    "id": "infosys_ar_fy2026",
+    "file": "infosys_ar_fy2026.pdf",
+    "company": "Infosys Ltd",
+    "title": "Infosys Integrated Annual Report FY2025-26",
+    "period": "Fiscal year ended 31 Mar 2026",
+    "source_url": "https://nsearchives.nseindia.com/annual_reports/AR_29297_INFY_2025_2026_A_8985010_29052026200926.pdf",
+    "aliases": ["infosys", "infy"]
+  },
+  {
+    "id": "reliance_consolidated_fy2026",
+    "file": "reliance_consolidated_fy2026.pdf",
+    "company": "Reliance Industries",
+    "title": "Reliance Industries Consolidated Financial Statements FY2025-26",
+    "period": "Fiscal year ended 31 Mar 2026",
+    "source_url": "https://www.ril.com/ar2025-26/pdf/07_RIL_IAR_2025-26_Consolidated_22-05-26.pdf",
+    "aliases": ["reliance", "ril", "jio"]
+  },
+  {
+    "id": "bank_of_maharashtra_ar_fy2026",
+    "file": "bank_of_maharashtra_ar_fy2026.pdf",
+    "company": "Bank of Maharashtra",
+    "title": "Bank of Maharashtra Annual Report FY2025-26",
+    "period": "Fiscal year ended 31 Mar 2026",
+    "source_url": "https://nsearchives.nseindia.com/annual_reports/AR_29360_MAHABANK_2025_2026_A_16232043_06062026210604.pdf",
+    "aliases": ["bank of maharashtra", "mahabank", "bom"]
+  }
+]

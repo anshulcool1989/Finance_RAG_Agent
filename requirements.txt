@@ -1,0 +1,16 @@
+# CPU-only PyTorch keeps the install small on Streamlit Community Cloud / Docker.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+sentence-transformers>=3.0
+streamlit>=1.40
+langchain-core>=1.0
+langchain-text-splitters>=1.0
+langchain-chroma>=1.0
+langchain-openai>=1.0
+langchain-huggingface>=1.0
+chromadb>=1.0
+rank-bm25>=0.2.2
+pypdfium2>=4.30
+numpy
+pandas
+python-dotenv>=1.0
